@@ -1,0 +1,14 @@
+services:
+  ams-sp-pln:
+    build: .
+    container_name: ams-sp-pln
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      AMS_DATA_DIR: /app/data
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,13 @@
+{
+  "name": "ams-sp-pln",
+  "version": "1.0.0",
+  "description": "Aplikasi Manajemen Surat Menyurat (AMS) Organisasi Serikat Pekerja PT PLN (Persero)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

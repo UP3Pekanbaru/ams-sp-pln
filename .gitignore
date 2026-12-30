@@ -1,0 +1,15 @@
+# Local runtime database & uploaded attachments (never commit live data)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment & dependencies
+.env
+.env.*
+node_modules/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log

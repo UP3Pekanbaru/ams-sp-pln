@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMS SP PLN — Aplikasi Manajemen Surat Serikat Pekerja PT PLN (Persero)</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="login-screen hidden">
+    <div class="login-wrapper">
+      <div class="login-brand-panel">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+            <rect width="64" height="64" rx="14" fill="#F4B400" />
+            <path d="M35 8L16 35h13l-3 21 22-28H34l1-20z" fill="#0A2540" />
+          </svg>
+        </div>
+        <span class="brand-pill">APLIKASI MANAJEMEN SURAT</span>
+        <h1>Serikat Pekerja<br />PT PLN (Persero)</h1>
+        <p class="brand-desc">
+          Sistem tata kelola surat masuk, surat keluar, penomoran otomatis, lembar disposisi, dan arsip digital organisasi secara terpusat dan terstruktur.
+        </p>
+        <ul class="brand-highlights">
+          <li>Penomoran surat otomatis sesuai kode unit DPP / DPD / DPC</li>
+          <li>Alur disposisi pimpinan ke bidang & pelacakan tindak lanjut</li>
+          <li>Cetak surat resmi berkop Serikat Pekerja PT PLN (Persero)</li>
+        </ul>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="login-form-header">
+          <h2>Masuk ke Sistem</h2>
+          <p>Gunakan akun pengguna dan kata sandi organisasi Anda.</p>
+        </div>
+
+        <form id="login-form" class="login-form" novalidate>
+          <div id="login-error" class="alert alert-danger hidden"></div>
+
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              placeholder="Masukkan username (mis. admin)"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <div class="password-input-wrap">
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Masukkan password"
+                required
+              />
+              <button type="button" id="toggle-password" class="btn-icon-inline" title="Tampilkan/Sembunyikan Password">
+                Lihat
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="login-submit" class="btn btn-primary btn-block">
+            Masuk Aplikasi
+          </button>
+        </form>
+
+        <details class="demo-credentials">
+          <summary>Informasi Akun Ketua &amp; Sekretariat Unit (Klik untuk isi cepat)</summary>
+          <div class="demo-list demo-list-scroll">
+            <button type="button" class="demo-chip" data-user="superadmin" data-pass="SuperAdminSpPln2026!">
+              <strong>superadmin</strong> — Super Admin Pusat (Semua Unit)
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_dpd" data-pass="KetuaSpPln2026!">
+              <strong>ketua_dpd</strong> — Ketua DPD UID RKR (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_dpd" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_dpd</strong> — Sekretariat DPD UID RKR
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua" data-pass="KetuaSpPln2026!">
+              <strong>ketua</strong> — Ketua DPC UP3 PEKANBARU (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_pku" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_pku</strong> — Sekretariat DPC UP3 PEKANBARU
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_bkn" data-pass="KetuaSpPln2026!">
+              <strong>ketua_bkn</strong> — Ketua DPC UP3 BANGKINANG (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_bkn" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_bkn</strong> — Sekretariat DPC UP3 BANGKINANG
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_rgt" data-pass="KetuaSpPln2026!">
+              <strong>ketua_rgt</strong> — Ketua DPC UP3 RENGAT (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_rgt" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_rgt</strong> — Sekretariat DPC UP3 RENGAT
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_dum" data-pass="KetuaSpPln2026!">
+              <strong>ketua_dum</strong> — Ketua DPC UP3 DUMAI (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_dum" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_dum</strong> — Sekretariat DPC UP3 DUMAI
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_up2d" data-pass="KetuaSpPln2026!">
+              <strong>ketua_up2d</strong> — Ketua DPC UP2D RIAU &amp; KEPRI (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_up2d" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_up2d</strong> — Sekretariat DPC UP2D RIAU &amp; KEPRI
+            </button>
+            <button type="button" class="demo-chip" data-user="ketua_tpi" data-pass="KetuaSpPln2026!">
+              <strong>ketua_tpi</strong> — Ketua DPC UP3 TANJUNG PINANG (Pimpinan)
+            </button>
+            <button type="button" class="demo-chip" data-user="sekretariat_tpi" data-pass="SekretariatSpPln2026!">
+              <strong>sekretariat_tpi</strong> — Sekretariat DPC UP3 TANJUNG PINANG
+            </button>
+            <button type="button" class="demo-chip" data-user="admin" data-pass="AdminSpPln2026!">
+              <strong>admin</strong> — Admin Sistem &amp; Manajemen User
+            </button>
+          </div>
+          <small class="muted-text">Password Super Admin: <code>SuperAdminSpPln2026!</code> • Ketua: <code>KetuaSpPln2026!</code> • Sekretariat: <code>SekretariatSpPln2026!</code></small>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <svg viewBox="0 0 64 64" width="36" height="36" fill="none">
+            <rect width="64" height="64" rx="12" fill="#F4B400" />
+            <path d="M35 8L16 35h13l-3 21 22-28H34l1-20z" fill="#0A2540" />
+          </svg>
+        </div>
+        <div>
+          <div class="sidebar-title">AMS SP PLN</div>
+          <div id="sidebar-unit" class="sidebar-subtitle">DPP SP PLN</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-route="dashboard">
+          <span class="nav-dot"></span> Dashboard
+        </button>
+        <button class="nav-item" data-route="incoming">
+          <span class="nav-dot"></span> Surat Masuk
+          <span id="nav-incoming-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-route="dispositions">
+          <span class="nav-dot"></span> Disposisi Surat
+          <span id="nav-disp-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-route="outgoing">
+          <span class="nav-dot"></span> Surat Keluar
+          <span id="nav-outgoing-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-route="notulen">
+          <span class="nav-dot"></span> Notulen Rapat
+        </button>
+        <button class="nav-item" data-route="agenda">
+          <span class="nav-dot"></span> Buku Agenda & Ekspor
+        </button>
+
+        <div class="nav-section-label">Administrasi</div>
+        <button class="nav-item" data-route="settings">
+          <span class="nav-dot"></span> Profil & Kop Surat
+        </button>
+        <button class="nav-item admin-only hidden" data-route="users">
+          <span class="nav-dot"></span> Manajemen Pengguna
+        </button>
+        <button class="nav-item" data-route="audit">
+          <span class="nav-dot"></span> Log Aktivitas
+        </button>
+        <button class="nav-item" data-route="account">
+          <span class="nav-dot"></span> Akun & Kata Sandi
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div id="user-avatar" class="user-avatar">SP</div>
+          <div class="user-meta">
+            <div id="user-fullname" class="user-name">-</div>
+            <div id="user-jabatan" class="user-role">-</div>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn-outline-light btn-sm btn-block">Keluar (Logout)</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="btn btn-ghost mobile-only" aria-label="Buka Menu">☰</button>
+          <div>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Ringkasan korespondensi Serikat Pekerja PT PLN (Persero)</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="quick-add-incoming" class="btn btn-secondary btn-sm">+ Surat Masuk</button>
+          <button id="quick-add-notulen" class="btn btn-secondary btn-sm">+ Notulen Rapat</button>
+          <button id="quick-add-outgoing" class="btn btn-primary btn-sm">+ Buat Surat Keluar</button>
+        </div>
+      </header>
+
+      <main id="page-content" class="page-content">
+        <!-- Dynamic views injected by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div id="modal-dialog" class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">Judul Modal</h3>
+        <button type="button" id="modal-close" class="btn-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE LETTER CONTAINER (Hidden on screen, visible on @media print) -->
+  <div id="print-sheet-root" class="print-sheet-root"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
