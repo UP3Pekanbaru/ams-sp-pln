@@ -3,7 +3,7 @@
 const { sendJson, sendError, buildCsv, logAudit } = require('../utils/http');
 const { parseRequestPayload, saveUploadedFile } = require('../utils/multipart');
 const { getNextIncomingAgendaNo } = require('../utils/letterNumber');
-const { getOrgForUnit } = require('../utils/orgUnits');
+const { getOrgForUnit, canReceiveIncomingDirectly } = require('../utils/orgUnits');
 
 const VALID_PRIORITIES = new Set(['Biasa', 'Penting', 'Segera', 'Rahasia']);
 const VALID_STATUSES = new Set(['Diterima', 'Didisposisikan', 'Diproses', 'Selesai', 'Diarsipkan']);
@@ -15,6 +15,10 @@ function buildIncomingFilter(query, user) {
   if (isSuper && query.unit_code) {
     conditions.push('sm.unit_code = ?');
     params.push(String(query.unit_code).trim().toUpperCase());
+  }
+  if (!canReceiveIncomingDirectly(user)) {
+    conditions.push('EXISTS (SELECT 1 FROM disposisi d WHERE d.incoming_id = sm.id AND d.to_user_id = ?)');
+    params.push(user.id);
   }
 
   if (query.q) {
@@ -113,6 +117,13 @@ function handleGetIncoming(req, res, ctx, id) {
     return sendError(res, 404, 'Surat masuk tidak ditemukan.');
   }
 
+  if (!canReceiveIncomingDirectly(ctx.user)) {
+    const hasDisp = ctx.db.prepare('SELECT 1 FROM disposisi WHERE incoming_id = ? AND to_user_id = ?').get(id, ctx.user.id);
+    if (!hasDisp) {
+      return sendError(res, 403, 'Surat masuk hanya dapat diakses oleh Ketua, Sekretariatan, atau penerima disposisi.');
+    }
+  }
+
   if (item.source_outgoing_id && item.is_read === 0) {
     ctx.db.prepare('UPDATE surat_masuk SET is_read = 1 WHERE id = ?').run(id);
     item.is_read = 1;
@@ -150,6 +161,9 @@ function handleGetIncoming(req, res, ctx, id) {
 }
 
 async function handleCreateIncoming(req, res, ctx) {
+  if (!canReceiveIncomingDirectly(ctx.user)) {
+    return sendError(res, 403, 'Hanya Ketua atau Sekretariatan yang dapat mencatat surat masuk.');
+  }
   const { fields, files } = await parseRequestPayload(req, ctx.config);
 
   const letterNo = String(fields.letter_no || '').trim();
@@ -203,6 +217,9 @@ async function handleCreateIncoming(req, res, ctx) {
 }
 
 async function handleUpdateIncoming(req, res, ctx, id) {
+  if (!canReceiveIncomingDirectly(ctx.user)) {
+    return sendError(res, 403, 'Hanya Ketua atau Sekretariatan yang dapat mengubah data surat masuk.');
+  }
   const existing = ctx.db.prepare('SELECT * FROM surat_masuk WHERE id = ?').get(id);
   if (!existing || (ctx.user.role !== 'super_admin' && existing.unit_code !== (ctx.user.unit_code || 'DPC-UP3PKU'))) {
     return sendError(res, 404, 'Surat masuk tidak ditemukan.');

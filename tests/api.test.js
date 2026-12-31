@@ -422,6 +422,8 @@ test('AMS SP PLN end-to-end API, auth, RBAC, upload, and correspondence workflow
     // 11. All 7 units (Ketua & Sekretariat), per-unit Ketua-only approval, and DPD -> DPC digital sync
     const unitCreds = [
       ['ketua_dpd', 'KetuaSpPln2026!', 'DPD-RKR'],
+      ['sekretaris_dpd', 'SekretarisSpPln2026!', 'DPD-RKR'],
+      ['wakil_sekretaris_dpd', 'SekretarisSpPln2026!', 'DPD-RKR'],
       ['sekretariat_dpd', 'SekretariatSpPln2026!', 'DPD-RKR'],
       ['sekretariat_pku', 'SekretariatSpPln2026!', 'DPC-UP3PKU'],
       ['ketua_bkn', 'KetuaSpPln2026!', 'DPC-UP3BKN'],
@@ -613,6 +615,148 @@ test('AMS SP PLN end-to-end API, auth, RBAC, upload, and correspondence workflow
       headers: { Cookie: superCookie },
     });
     assert.equal(superDelIn.status, 200);
+
+    // 13. Incoming letters are visible ONLY to Ketua & Sekretariatan until Ketua disposes to target user
+    const dpcPkuOutToDpd = await fetch(`${baseUrl}/api/outgoing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: unitCookies.sekretariat_pku },
+      body: JSON.stringify({
+        letter_date: '2026-12-31',
+        classification_code: 'AUD',
+        recipient_type: 'internal',
+        recipient_units: ['DPD-RKR'],
+        subject: 'Permohonan Audiensi DPC Pekanbaru ke DPD',
+        body: '<p>Mohon jadwal audiensi.</p>',
+      }),
+    });
+    assert.equal(dpcPkuOutToDpd.status, 201);
+    const pkuToDpdItem = (await dpcPkuOutToDpd.json()).item;
+
+    const pkuKetuaAcc = await fetch(`${baseUrl}/api/outgoing/${pkuToDpdItem.id}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: ketuaCookie },
+      body: JSON.stringify({ status: 'Disetujui', ttd_mode: 'digital' }),
+    });
+    assert.equal(pkuKetuaAcc.status, 200);
+
+    // Ketua DPD and Sekretariat DPD see the incoming letter directly
+    const dpdKetuaIn = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.ketua_dpd } })).json();
+    const dpdSekretariatIn = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.sekretariat_dpd } })).json();
+    const syncedDpdLetter = dpdKetuaIn.items.find((x) => x.source_outgoing_id === pkuToDpdItem.id);
+    assert.ok(syncedDpdLetter, 'Ketua DPD must see incoming letter directly');
+    assert.ok(dpdSekretariatIn.items.some((x) => x.source_outgoing_id === pkuToDpdItem.id), 'Sekretariat DPD must see incoming letter directly');
+
+    // Sekretaris DPD and Wakil Sekretaris DPD do NOT see the incoming letter before Ketua disposes to them
+    const sekDpdInBefore = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.sekretaris_dpd } })).json();
+    const wasekDpdInBefore = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.wakil_sekretaris_dpd } })).json();
+    assert.equal(sekDpdInBefore.items.length, 0);
+    assert.equal(wasekDpdInBefore.items.length, 0);
+
+    const sekDpdBlockedDetail = await fetch(`${baseUrl}/api/incoming/${syncedDpdLetter.id}`, {
+      headers: { Cookie: unitCookies.sekretaris_dpd },
+    });
+    assert.equal(sekDpdBlockedDetail.status, 403);
+
+    // Non-Ketua/Non-Sekretariat cannot record manual incoming letter directly
+    const sekDpdBlockedCreate = await fetch(`${baseUrl}/api/incoming`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: unitCookies.sekretaris_dpd },
+      body: JSON.stringify({
+        letter_no: '99/EXT/2026',
+        letter_date: '2026-12-31',
+        sender: 'Eksternal',
+        subject: 'Tes Blokir',
+      }),
+    });
+    assert.equal(sekDpdBlockedCreate.status, 403);
+
+    // Ketua DPD creates disposition to Sekretaris DPD -> NOW Sekretaris DPD sees it, Wakil Sekretaris still does not
+    const dirData = await (await fetch(`${baseUrl}/api/users/directory`, { headers: { Cookie: unitCookies.ketua_dpd } })).json();
+    const sekDpdUser = dirData.items.find((u) => u.username === 'sekretaris_dpd');
+    assert.ok(sekDpdUser);
+
+    const dpdDispRes = await fetch(`${baseUrl}/api/dispositions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: unitCookies.ketua_dpd },
+      body: JSON.stringify({
+        incoming_id: syncedDpdLetter.id,
+        to_user_id: sekDpdUser.id,
+        target_bidang: 'Kesekretariatan',
+        instruction: 'Mohon jadwalkan audiensi bersama DPC Pekanbaru.',
+      }),
+    });
+    assert.equal(dpdDispRes.status, 201);
+
+    const sekDpdInAfter = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.sekretaris_dpd } })).json();
+    assert.ok(sekDpdInAfter.items.some((x) => x.id === syncedDpdLetter.id), 'Sekretaris DPD should see incoming letter after disposition');
+    const sekDpdAllowedDetail = await fetch(`${baseUrl}/api/incoming/${syncedDpdLetter.id}`, {
+      headers: { Cookie: unitCookies.sekretaris_dpd },
+    });
+    assert.equal(sekDpdAllowedDetail.status, 200);
+    assert.equal((await sekDpdAllowedDetail.json()).digital_letter.letter_no, pkuToDpdItem.letter_no);
+
+    const wasekDpdInAfter = await (await fetch(`${baseUrl}/api/incoming`, { headers: { Cookie: unitCookies.wakil_sekretaris_dpd } })).json();
+    assert.equal(wasekDpdInAfter.items.length, 0);
+
+    // 14. Arsip Berkas Penting (SK, Aturan PLN, Aturan Ketenagakerjaan)
+    const arsForm1 = new FormData();
+    arsForm1.set('title', 'SK Pengurus DPD SP PLN UID RKR 2026-2030');
+    arsForm1.set('category', 'Surat Keputusan (SK)');
+    arsForm1.set('doc_number', '001/KEP-DPP/SP-PLN/2026');
+    arsForm1.set('doc_date', '2026-05-01');
+    arsForm1.set('issuer', 'DPP SP PLN');
+    arsForm1.set('scope', 'semua_unit');
+    arsForm1.set('description', 'Surat keputusan resmi pengangkatan pengurus DPD.');
+    arsForm1.set('file', new Blob(['%PDF-1.4 SK dummy'], { type: 'application/pdf' }), 'sk_dpd.pdf');
+
+    const createArs1 = await fetch(`${baseUrl}/api/archives`, {
+      method: 'POST',
+      headers: { Cookie: unitCookies.ketua_dpd },
+      body: arsForm1,
+    });
+    assert.equal(createArs1.status, 201);
+    const ars1 = (await createArs1.json()).item;
+    assert.ok(ars1.archive_no.startsWith('ARS-2026-'));
+
+    const arsForm2 = new FormData();
+    arsForm2.set('title', 'Catatan Internal Negosiasi Bipartit Dumai');
+    arsForm2.set('category', 'Perjanjian / MoU / Bipartit');
+    arsForm2.set('scope', 'unit_sendiri');
+    arsForm2.set('file', new Blob(['%PDF-1.4 Dumai internal'], { type: 'application/pdf' }), 'bipartit_dumai.pdf');
+
+    const createArs2 = await fetch(`${baseUrl}/api/archives`, {
+      method: 'POST',
+      headers: { Cookie: unitCookies.ketua_dum },
+      body: arsForm2,
+    });
+    assert.equal(createArs2.status, 201);
+    const ars2 = (await createArs2.json()).item;
+
+    // Bangkinang sees semua_unit archive (ars1), NOT Dumai's unit_sendiri archive (ars2)
+    const bknArsList = await (await fetch(`${baseUrl}/api/archives`, { headers: { Cookie: unitCookies.ketua_bkn } })).json();
+    assert.ok(bknArsList.items.some((x) => x.id === ars1.id));
+    assert.ok(!bknArsList.items.some((x) => x.id === ars2.id));
+
+    // Other unit cannot delete DPD shared archive, uploader/Super Admin can
+    const otherDelArs = await fetch(`${baseUrl}/api/archives/${ars1.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: unitCookies.ketua_bkn },
+    });
+    assert.equal(otherDelArs.status, 403);
+
+    const updArs1 = await fetch(`${baseUrl}/api/archives/${ars1.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: unitCookies.ketua_dpd },
+      body: JSON.stringify({ title: 'SK Pengurus DPD SP PLN UID RKR (Revisi)' }),
+    });
+    assert.equal(updArs1.status, 200);
+    assert.equal((await updArs1.json()).item.title, 'SK Pengurus DPD SP PLN UID RKR (Revisi)');
+
+    const delArs2 = await fetch(`${baseUrl}/api/archives/${ars2.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: superCookie },
+    });
+    assert.equal(delArs2.status, 200);
   } finally {
     await cleanup();
   }

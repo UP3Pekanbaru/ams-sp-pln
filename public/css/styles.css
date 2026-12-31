@@ -242,97 +242,224 @@ body {
   border-left-color: #4ade80;
 }
 
-/* Login Screen */
+/* Login Screen (SP PLN Crimson Batik, Jet Black & Gold Trim Edition) */
 .login-screen {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: radial-gradient(circle at top right, #0066b3 0%, #0a2540 55%, #06182b 100%);
+  padding: 28px 20px;
+  background: radial-gradient(circle at 50% 24%, #f8fafc 0%, #cbd5e1 44%, #64748b 100%);
 }
 
 .login-wrapper {
   width: 100%;
-  max-width: 960px;
+  max-width: 980px;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 1.08fr 0.92fr;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.42), 0 8px 24px rgba(127, 29, 29, 0.18);
 }
 
 .login-brand-panel {
-  background: linear-gradient(155deg, #0a2540 0%, #004b87 100%);
+  position: relative;
+  background-color: #0b0b0f;
+  background-image:
+    radial-gradient(ellipse 68% 78% at 50% 42%, rgba(220, 38, 38, 0.34) 0%, rgba(127, 29, 29, 0.22) 55%, rgba(11, 11, 15, 0.96) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23dc2626' stroke-opacity='0.28' stroke-width='1.5'%3E%3Cpath d='M60 6 C72 24 88 28 96 42 C82 46 74 58 60 72 C46 58 38 46 24 42 C32 28 48 24 60 6 Z'/%3E%3Cpath d='M60 48 C76 62 94 70 104 88 C84 90 72 100 60 114 C48 100 36 90 16 88 C26 70 44 62 60 48 Z'/%3E%3Cpath d='M12 18 C22 30 22 46 10 58 M108 18 C98 30 98 46 110 58' stroke='%239ca3af' stroke-opacity='0.18'/%3E%3Ccircle cx='60' cy='60' r='16' stroke='%23b91c1c' stroke-opacity='0.24'/%3E%3C/g%3E%3C/svg%3E");
   color: #fff;
-  padding: 40px 36px;
+  padding: 38px 42px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow: hidden;
+  border-right: 3px solid #eab308;
 }
 
-.brand-emblem {
+/* Gold side piping & dark damask sleeve accents matching jersey */
+.login-brand-panel::before,
+.login-brand-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background-color: #09090c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='36' viewBox='0 0 24 36'%3E%3Cpath d='M12 2 C18 8 18 14 12 18 C6 14 6 8 12 2 Z M12 18 C18 24 18 30 12 34 C6 30 6 24 12 18 Z' fill='none' stroke='%236b7280' stroke-opacity='0.38' stroke-width='1.1'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+.login-brand-panel::before {
+  left: 0;
+  border-right: 2px solid #facc15;
+}
+
+.login-brand-panel::after {
+  right: 0;
+  border-left: 2px solid #facc15;
+}
+
+.login-brand-watermark {
+  position: absolute;
+  right: -28px;
+  bottom: -24px;
+  width: 230px;
+  height: 230px;
+  opacity: 0.14;
+  filter: grayscale(100%) contrast(1.4);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-brand-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.brand-emblem-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin-bottom: 18px;
+}
+
+.brand-emblem-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff;
+  padding: 3px;
+  border: 2px solid #facc15;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  object-fit: contain;
+}
+
+.brand-sp-wordmark {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  line-height: 1;
+}
+
+.brand-sp-wordmark span {
+  color: #ef4444;
+}
+
+.brand-sp-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #facc15;
+  text-transform: uppercase;
 }
 
 .brand-pill {
   display: inline-block;
   align-self: flex-start;
-  background: rgba(244, 180, 0, 0.16);
-  color: var(--pln-gold);
-  border: 1px solid rgba(244, 180, 0, 0.4);
-  padding: 4px 10px;
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.85), rgba(127, 29, 29, 0.9));
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  padding: 5px 12px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   margin-bottom: 12px;
 }
 
 .login-brand-panel h1 {
-  margin: 0 0 14px;
-  font-size: 28px;
+  margin: 0 0 12px;
+  font-size: 27px;
   line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
 .brand-desc {
-  color: #cbd5e1;
-  margin: 0 0 20px;
+  color: #e5e7eb;
+  margin: 0 0 18px;
   font-size: 13.5px;
+  line-height: 1.55;
 }
 
 .brand-highlights {
-  margin: 0;
+  margin: 0 0 20px;
   padding-left: 18px;
-  color: #e2e8f0;
+  color: #f3f4f6;
   font-size: 13px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+.brand-highlights li::marker {
+  color: #facc15;
+}
+
+.brand-motto-banner {
+  background: linear-gradient(90deg, #991b1b 0%, #dc2626 55%, #7f1d1d 100%);
+  border: 1px solid rgba(250, 204, 21, 0.7);
+  border-left: 4px solid #facc15;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: #fef9c3;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
 .login-form-panel {
-  padding: 40px 36px;
+  padding: 38px 36px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
 }
 
 .login-form-header h2 {
   margin: 0 0 4px;
-  font-size: 22px;
-  color: var(--pln-navy);
+  font-size: 23px;
+  font-weight: 800;
+  color: #111827;
 }
 
 .login-form-header p {
-  margin: 0 0 24px;
+  margin: 0 0 22px;
   color: var(--text-muted);
   font-size: 13px;
 }
 
+.login-form-panel .form-group input:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+}
+
+#login-submit {
+  background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+  border: 1px solid #facc15;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(127, 29, 29, 0.28);
+}
+
+#login-submit:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+}
+
 .demo-credentials {
-  margin-top: 22px;
+  margin-top: 20px;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
@@ -343,7 +470,7 @@ body {
 .demo-credentials summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--pln-blue);
+  color: #991b1b;
 }
 
 .demo-list {
@@ -365,8 +492,8 @@ body {
 }
 
 .demo-chip:hover {
-  border-color: var(--pln-blue);
-  background: #f0f9ff;
+  border-color: #b91c1c;
+  background: #fef2f2;
 }
 
 .muted-text {
@@ -992,8 +1119,8 @@ tbody tr:hover {
   grid-template-columns: 1fr 1fr;
   gap: 36px;
   text-align: center;
-  margin-top: 18px;
-  margin-bottom: 16px;
+  margin-top: 14px;
+  margin-bottom: 12px;
 }
 
 .letter-signatures.single {
@@ -1004,22 +1131,28 @@ tbody tr:hover {
 
 .sig-box {
   position: relative;
-  min-width: 240px;
+  min-width: 220px;
   text-align: center;
 }
 
 .sig-title {
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+  line-height: 1.25;
 }
 
 .sig-visual-area {
   position: relative;
-  min-height: 92px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 6px 0;
+  margin: 4px 0;
+}
+
+.sig-visual-area.is-digital {
+  min-height: 0;
+  margin: 3px 0;
 }
 
 .sig-qr-wrap {

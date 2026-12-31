@@ -14,22 +14,29 @@
   <section id="login-screen" class="login-screen hidden">
     <div class="login-wrapper">
       <div class="login-brand-panel">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
-            <rect width="64" height="64" rx="14" fill="#F4B400" />
-            <path d="M35 8L16 35h13l-3 21 22-28H34l1-20z" fill="#0A2540" />
-          </svg>
+        <img class="login-brand-watermark" src="/assets/logo-sp-pln.png" alt="" aria-hidden="true" />
+        <div class="login-brand-inner">
+          <div class="brand-emblem-row">
+            <img class="brand-emblem-logo" src="/assets/logo-sp-pln.png" alt="Logo SP PLN" />
+            <div>
+              <div class="brand-sp-wordmark"><span>SP</span> PLN</div>
+              <div class="brand-sp-sub">Serikat Pekerja PT PLN (Persero)</div>
+            </div>
+          </div>
+          <span class="brand-pill">APLIKASI MANAJEMEN SURAT</span>
+          <h1>Serikat Pekerja<br />PT PLN (Persero)</h1>
+          <p class="brand-desc">
+            Sistem tata kelola surat masuk, surat keluar, persetujuan Ketua, sinkronisasi DPD–DPC, dan arsip digital organisasi secara terpusat.
+          </p>
+          <ul class="brand-highlights">
+            <li>Penomoran surat otomatis sesuai kode unit DPD &amp; DPC</li>
+            <li>Persetujuan resmi Ketua masing-masing &amp; TTD Digital QR</li>
+            <li>Sinkronisasi surat digital langsung antar DPD UID RKR &amp; DPC</li>
+          </ul>
+          <div class="brand-motto-banner">
+            Public Pathway For Just Energy Transition
+          </div>
         </div>
-        <span class="brand-pill">APLIKASI MANAJEMEN SURAT</span>
-        <h1>Serikat Pekerja<br />PT PLN (Persero)</h1>
-        <p class="brand-desc">
-          Sistem tata kelola surat masuk, surat keluar, penomoran otomatis, lembar disposisi, dan arsip digital organisasi secara terpusat dan terstruktur.
-        </p>
-        <ul class="brand-highlights">
-          <li>Penomoran surat otomatis sesuai kode unit DPP / DPD / DPC</li>
-          <li>Alur disposisi pimpinan ke bidang & pelacakan tindak lanjut</li>
-          <li>Cetak surat resmi berkop Serikat Pekerja PT PLN (Persero)</li>
-        </ul>
       </div>
 
       <div class="login-form-panel">
@@ -84,6 +91,12 @@
             <button type="button" class="demo-chip" data-user="ketua_dpd" data-pass="KetuaSpPln2026!">
               <strong>ketua_dpd</strong> — Ketua DPD UID RKR (Pimpinan)
             </button>
+            <button type="button" class="demo-chip" data-user="sekretaris_dpd" data-pass="SekretarisSpPln2026!">
+              <strong>sekretaris_dpd</strong> — Sekretaris DPD UID RKR
+            </button>
+            <button type="button" class="demo-chip" data-user="wakil_sekretaris_dpd" data-pass="SekretarisSpPln2026!">
+              <strong>wakil_sekretaris_dpd</strong> — Wakil Sekretaris DPD UID RKR
+            </button>
             <button type="button" class="demo-chip" data-user="sekretariat_dpd" data-pass="SekretariatSpPln2026!">
               <strong>sekretariat_dpd</strong> — Sekretariat DPD UID RKR
             </button>
@@ -127,7 +140,7 @@
               <strong>admin</strong> — Admin Sistem &amp; Manajemen User
             </button>
           </div>
-          <small class="muted-text">Password Super Admin: <code>SuperAdminSpPln2026!</code> • Ketua: <code>KetuaSpPln2026!</code> • Sekretariat: <code>SekretariatSpPln2026!</code></small>
+          <small class="muted-text">Password Super Admin: <code>SuperAdminSpPln2026!</code> • Ketua: <code>KetuaSpPln2026!</code> • Sekretaris DPD: <code>SekretarisSpPln2026!</code> • Sekretariat: <code>SekretariatSpPln2026!</code></small>
         </details>
       </div>
     </div>
@@ -171,6 +184,9 @@
         <button class="nav-item" data-route="agenda">
           <span class="nav-dot"></span> Buku Agenda & Ekspor
         </button>
+        <button class="nav-item" data-route="archives">
+          <span class="nav-dot"></span> Arsip Berkas Penting
+        </button>
 
         <div class="nav-section-label">Administrasi</div>
         <button class="nav-item" data-route="settings">
@@ -207,11 +223,6 @@
             <h1 id="page-title" class="page-title">Dashboard</h1>
             <p id="page-subtitle" class="page-subtitle">Ringkasan korespondensi Serikat Pekerja PT PLN (Persero)</p>
           </div>
-        </div>
-        <div class="topbar-actions">
-          <button id="quick-add-incoming" class="btn btn-secondary btn-sm">+ Surat Masuk</button>
-          <button id="quick-add-notulen" class="btn btn-secondary btn-sm">+ Notulen Rapat</button>
-          <button id="quick-add-outgoing" class="btn btn-primary btn-sm">+ Buat Surat Keluar</button>
         </div>
       </header>
 

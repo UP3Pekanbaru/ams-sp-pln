@@ -326,12 +326,12 @@ function buildMatrix(version, spec, codewords) {
   return bestMat;
 }
 
-export function renderQrSvg(text, sizePx = 88) {
+export function renderQrSvg(text, sizePx = 64) {
   const bytes = new TextEncoder().encode(String(text || 'SP-PLN'));
   const { version, spec, codewords } = encodeCodewords(bytes);
   const matrix = buildMatrix(version, spec, codewords);
   const n = matrix.length;
-  const quiet = 2;
+  const quiet = 1;
   const total = n + quiet * 2;
 
   let pathData = '';

@@ -1,6 +1,7 @@
 'use strict';
 
 const { sendJson, sendError, readJsonBody, logAudit } = require('../utils/http');
+const { canReceiveIncomingDirectly } = require('../utils/orgUnits');
 
 const VALID_DISP_STATUS = new Set(['Belum Diproses', 'Sedang Diproses', 'Selesai']);
 
@@ -10,7 +11,7 @@ function handleListDispositions(req, res, ctx, query) {
   const conditions = isSuper ? [] : ['sm.unit_code = ?'];
   const params = isSuper ? [] : [unitCode];
 
-  if (query.mine === '1') {
+  if (!canReceiveIncomingDirectly(ctx.user) || query.mine === '1') {
     conditions.push('d.to_user_id = ?');
     params.push(ctx.user.id);
   }
@@ -62,9 +63,12 @@ async function handleCreateDisposition(req, res, ctx) {
   }
 
   if (toUserId) {
-    const targetUser = ctx.db.prepare('SELECT id FROM users WHERE id = ? AND is_active = 1').get(toUserId);
+    const targetUser = ctx.db.prepare('SELECT id, unit_code FROM users WHERE id = ? AND is_active = 1').get(toUserId);
     if (!targetUser) {
       return sendError(res, 400, 'Pengurus tujuan tidak valid atau tidak aktif.');
+    }
+    if (ctx.user.role !== 'super_admin' && targetUser.unit_code !== incoming.unit_code) {
+      return sendError(res, 400, 'Penerima disposisi harus berasal dari unit organisasi yang sama.');
     }
   }
 

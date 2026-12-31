@@ -14,6 +14,7 @@ const state = {
     incoming: { q: '', status: '', priority: '' },
     outgoing: { q: '', status: '', priority: '' },
     notulen: { q: '', status: '' },
+    archives: { q: '', category: '', scope: '' },
     dispositions: { mine: '0', status: '' },
   },
 };
@@ -25,12 +26,21 @@ const ROUTE_META = {
   outgoing: { title: 'Surat Keluar', subtitle: 'Pembuatan surat resmi, penomoran otomatis, persetujuan, dan cetak kop surat' },
   notulen: { title: 'Notulen Rapat', subtitle: 'Minutes of Meeting, pembahasan, dan dokumentasi foto kegiatan rapat' },
   agenda: { title: 'Buku Agenda & Ekspor', subtitle: 'Rekapitulasi buku agenda surat masuk & keluar serta ekspor CSV' },
+  archives: { title: 'Arsip Berkas Penting', subtitle: 'Penyimpanan Surat Keputusan, Aturan PLN, Aturan Ketenagakerjaan & dokumen penting organisasi' },
   settings: { title: 'Profil & Kop Surat', subtitle: 'Pengaturan identitas unit DPP / DPD / DPC dan penandatangan resmi' },
   users: { title: 'Manajemen Pengguna', subtitle: 'Kelola akun pengurus, pimpinan, dan hak akses sistem' },
   audit: { title: 'Log Aktivitas', subtitle: 'Jejak audit login dan perubahan dokumen persuratan' },
   account: { title: 'Akun & Kata Sandi', subtitle: 'Informasi profil pengguna dan pembaruan kata sandi' },
 };
 
+const ARCHIVE_CATEGORIES = [
+  'Surat Keputusan (SK)',
+  'Aturan PLN (Perdir / Edaran)',
+  'Aturan Ketenagakerjaan (UU / PP / Permenaker)',
+  'PKB & Peraturan Organisasi (AD/ART)',
+  'Perjanjian / MoU / Bipartit',
+  'Dokumen Lainnya',
+];
 const CATEGORIES = ['Umum', 'Organisasi', 'Hubungan Industrial', 'Advokasi', 'Kesejahteraan', 'Undangan', 'Keuangan'];
 const PRIORITIES = ['Biasa', 'Penting', 'Segera', 'Rahasia'];
 const CLASSIFICATIONS = [
@@ -135,6 +145,15 @@ function showAppShell() {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   updateUserUI();
+}
+
+function canSeeAllIncoming() {
+  const u = state.user;
+  if (!u) return false;
+  if (u.role === 'super_admin' || u.role === 'pimpinan' || u.role === 'admin') return true;
+  const uname = String(u.username || '').toLowerCase();
+  const jab = String(u.jabatan || '').toLowerCase();
+  return uname.startsWith('sekretariat_') || /\bsekretariat\b/.test(jab);
 }
 
 function updateUserUI() {
@@ -343,6 +362,7 @@ async function navigate(route) {
       case 'outgoing': await renderOutgoing(content); break;
       case 'notulen': await renderNotulen(content); break;
       case 'agenda': renderAgenda(content); break;
+      case 'archives': await renderArchives(content); break;
       case 'settings': await renderSettings(content); break;
       case 'users': await renderUsers(content); break;
       case 'audit': await renderAudit(content); break;
@@ -366,7 +386,9 @@ async function renderDashboard(container) {
       <div class="stat-card">
         <div class="stat-label">Total Surat Masuk</div>
         <div class="stat-value">${s.totalIncoming}</div>
-        <div class="stat-hint">${s.incomingMonth} bulan ini${s.unreadIncomingDigital > 0 ? ` • <strong>${s.unreadIncomingDigital} surat digital baru</strong>` : ''}</div>
+        <div class="stat-hint">${canSeeAllIncoming()
+          ? `${s.incomingMonth} bulan ini${s.unreadIncomingDigital > 0 ? ` • <strong>${s.unreadIncomingDigital} surat digital baru</strong>` : ''}`
+          : 'Surat masuk hasil disposisi Ketua kepada Anda'}</div>
       </div>
       <div class="stat-card cyan">
         <div class="stat-label">Total Surat Keluar</div>
@@ -482,13 +504,14 @@ async function renderIncoming(container) {
   const res = await api(`/api/incoming?${params.toString()}`);
   const items = res.items || [];
 
+  const canDirectIncoming = canSeeAllIncoming();
   container.innerHTML = `
     <div class="card">
       <div class="card-header">
         <h3 class="card-title">Daftar Surat Masuk (${items.length})</h3>
         <div class="table-actions">
           <a class="btn btn-secondary btn-sm" href="/api/incoming/export?${params.toString()}" target="_blank">Ekspor CSV</a>
-          <button id="btn-new-incoming" class="btn btn-primary btn-sm">+ Catat Surat Masuk</button>
+          ${canDirectIncoming ? '<button id="btn-new-incoming" class="btn btn-primary btn-sm">+ Catat Surat Masuk</button>' : ''}
         </div>
       </div>
 
@@ -507,7 +530,7 @@ async function renderIncoming(container) {
         <button id="sm-apply" class="btn btn-secondary btn-sm">Terapkan Filter</button>
       </div>
 
-      ${items.length === 0 ? '<div class="empty-state">Tidak ada surat masuk sesuai filter.</div>' : `
+      ${items.length === 0 ? `<div class="empty-state">${canDirectIncoming ? 'Tidak ada surat masuk sesuai filter.' : 'Belum ada surat masuk yang didisposisikan kepada Anda oleh Ketua.'}</div>` : `
         <div class="table-wrap">
           <table>
             <thead>
@@ -541,7 +564,7 @@ async function renderIncoming(container) {
                     <div class="table-actions">
                       ${r.source_outgoing_id ? `<button class="btn btn-success btn-sm" data-action="digital" data-id="${r.id}">Baca Surat Digital</button>` : ''}
                       <button class="btn btn-primary btn-sm" data-action="detail" data-id="${r.id}">Detail & Disposisi</button>
-                      ${!r.source_outgoing_id ? `<button class="btn btn-secondary btn-sm" data-action="edit" data-id="${r.id}">Edit</button>` : ''}
+                      ${!r.source_outgoing_id && canDirectIncoming ? `<button class="btn btn-secondary btn-sm" data-action="edit" data-id="${r.id}">Edit</button>` : ''}
                       ${state.user.role === 'super_admin' ? `<button class="btn btn-danger btn-sm" data-action="delete" data-id="${r.id}">Hapus</button>` : ''}
                     </div>
                   </td>
@@ -554,7 +577,7 @@ async function renderIncoming(container) {
     </div>
   `;
 
-  document.getElementById('btn-new-incoming').addEventListener('click', () => openIncomingFormModal());
+  document.getElementById('btn-new-incoming')?.addEventListener('click', () => openIncomingFormModal());
   const applyFilter = () => {
     state.filters.incoming.q = document.getElementById('sm-search').value.trim();
     state.filters.incoming.status = document.getElementById('sm-status').value;
@@ -715,7 +738,8 @@ function openDigitalIncomingLetterModal(letter, senderOrg) {
 
 async function openIncomingDetailModal(id) {
   const { item, dispositions, digital_letter: digitalLetter, sender_org: senderOrg } = await api(`/api/incoming/${id}`);
-  const canCreateDisp = state.user.role === 'admin' || state.user.role === 'pimpinan';
+  const canCreateDisp = state.user.role === 'pimpinan' || state.user.role === 'admin' || state.user.role === 'super_admin';
+  const unitUsers = state.directory.filter((u) => u.unit_code === item.unit_code && u.id !== state.user.id);
 
   openModal(`Detail Surat Masuk — ${item.agenda_no}`, `
     ${digitalLetter ? `
@@ -782,10 +806,10 @@ async function openIncomingDetailModal(id) {
             </select>
           </div>
           <div class="form-group">
-            <label>Pengurus Ditunjuk (Opsional)</label>
-            <select name="to_user_id">
-              <option value="">-- Pilih Pengurus --</option>
-              ${state.directory.map((u) => `<option value="${u.id}">${escapeHtml(u.full_name)} (${escapeHtml(u.bidang)})</option>`).join('')}
+            <label>User Penerima Disposisi *</label>
+            <select name="to_user_id" required>
+              <option value="">-- Pilih User Tujuan Disposisi --</option>
+              ${unitUsers.map((u) => `<option value="${u.id}">${escapeHtml(u.full_name)} — ${escapeHtml(u.jabatan)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -2721,13 +2745,13 @@ function renderSignerBlock(title, name, nip, { isPrimary, isApproved, item }) {
   if (showQr) {
     const token = item.digital_sign_token || `DRAFT-${item.letter_no || item.notulen_no || 'SPPLN'}`;
     const verifyUrl = `${window.location.origin}/verify?token=${encodeURIComponent(token)}`;
-    visualHtml = `<div class="sig-qr-wrap">${renderQrSvg(verifyUrl, 86)}</div>`;
+    visualHtml = `<div class="sig-qr-wrap">${renderQrSvg(verifyUrl, 64)}</div>`;
   }
 
   return `
     <div class="sig-box">
       <div class="sig-title">${escapeHtml(title || '')}</div>
-      <div class="sig-visual-area">
+      <div class="sig-visual-area${showQr ? ' is-digital' : ''}">
         ${visualHtml}
       </div>
       <div class="sig-name">${escapeHtml(name || '')}</div>
@@ -3572,6 +3596,247 @@ function renderAgenda(container) {
   });
 }
 
+/* ==================== ARSIP BERKAS PENTING ==================== */
+function formatFileSizeKb(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function canEditOrDeleteArchive(item) {
+  const u = state.user;
+  if (!u || !item) return false;
+  if (u.role === 'super_admin') return true;
+  if (item.uploaded_by && item.uploaded_by === u.id) return true;
+  return (u.role === 'pimpinan' || u.role === 'admin') && (u.unit_code || 'DPC-UP3PKU') === item.unit_code;
+}
+
+async function renderArchives(container) {
+  const f = state.filters.archives;
+  const params = new URLSearchParams();
+  if (f.q) params.set('q', f.q);
+  if (f.category) params.set('category', f.category);
+  if (f.scope) params.set('scope', f.scope);
+
+  const res = await api(`/api/archives?${params.toString()}`);
+  const items = res.items || [];
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Brankas Arsip Berkas Penting (${items.length})</h3>
+        <button id="btn-new-archive" class="btn btn-primary btn-sm">+ Simpan Berkas Penting</button>
+      </div>
+
+      <div class="toolbar">
+        <input id="ars-search" class="search-input" type="search" placeholder="Cari judul, nomor SK/aturan, penerbit, atau keterangan..." value="${escapeHtml(f.q)}" />
+        <select id="ars-category">
+          <option value="">Semua Kategori</option>
+          ${ARCHIVE_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${f.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+        </select>
+        <select id="ars-scope">
+          <option value="">Semua Cakupan</option>
+          <option value="semua_unit" ${f.scope === 'semua_unit' ? 'selected' : ''}>Seluruh DPD &amp; DPC</option>
+          <option value="unit_sendiri" ${f.scope === 'unit_sendiri' ? 'selected' : ''}>Khusus Unit Saya</option>
+        </select>
+        <button id="ars-apply" class="btn btn-secondary btn-sm">Terapkan Filter</button>
+      </div>
+
+      ${items.length === 0 ? '<div class="empty-state">Belum ada berkas arsip penting sesuai filter. Klik <strong>+ Simpan Berkas Penting</strong> untuk mengunggah SK, Aturan PLN, atau Aturan Ketenagakerjaan.</div>' : `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode &amp; Tgl Dokumen</th>
+                <th>Judul &amp; Nomor Dokumen</th>
+                <th>Kategori &amp; Cakupan</th>
+                <th>File Berkas</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((r) => {
+                const canManage = canEditOrDeleteArchive(r);
+                return `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(r.archive_no)}</strong><br>
+                    <span class="muted-text">${r.doc_date ? escapeHtml(formatDateId(r.doc_date)) : '-'}</span>
+                  </td>
+                  <td>
+                    <strong>${escapeHtml(r.title)}</strong>
+                    ${r.doc_number ? `<br><span class="muted-text">No: ${escapeHtml(r.doc_number)}${r.issuer ? ` • ${escapeHtml(r.issuer)}` : ''}</span>` : (r.issuer ? `<br><span class="muted-text">${escapeHtml(r.issuer)}</span>` : '')}
+                    ${r.description ? `<br><span class="muted-text">${escapeHtml(r.description)}</span>` : ''}
+                  </td>
+                  <td>
+                    <span class="badge badge-diproses">${escapeHtml(r.category)}</span><br>
+                    ${r.scope === 'semua_unit'
+                      ? '<span class="badge badge-digital-sync" style="margin-top:4px;">Seluruh DPD &amp; DPC</span>'
+                      : `<span class="badge badge-biasa" style="margin-top:4px;">Unit ${escapeHtml(r.unit_label || r.unit_code)}</span>`}
+                  </td>
+                  <td>
+                    <a href="/api/files/${r.file_id}" target="_blank" class="btn btn-secondary btn-sm">Unduh / Buka</a><br>
+                    <span class="muted-text">${escapeHtml(r.file_name)} (${escapeHtml(formatFileSizeKb(r.file_size))})</span>
+                  </td>
+                  <td>
+                    <div class="table-actions">
+                      <button class="btn btn-primary btn-sm" data-ars-action="preview" data-id="${r.id}">Lihat Detail</button>
+                      ${canManage ? `<button class="btn btn-secondary btn-sm" data-ars-action="edit" data-id="${r.id}">Edit</button>` : ''}
+                      ${canManage ? `<button class="btn btn-danger btn-sm" data-ars-action="delete" data-id="${r.id}">Hapus</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `; }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </div>
+  `;
+
+  document.getElementById('btn-new-archive').addEventListener('click', () => openArchiveFormModal(null, container));
+  const applyFilter = () => {
+    state.filters.archives.q = document.getElementById('ars-search').value.trim();
+    state.filters.archives.category = document.getElementById('ars-category').value;
+    state.filters.archives.scope = document.getElementById('ars-scope').value;
+    renderArchives(container);
+  };
+  document.getElementById('ars-apply').addEventListener('click', applyFilter);
+  document.getElementById('ars-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') applyFilter();
+  });
+
+  container.querySelectorAll('[data-ars-action]').forEach((btn) => {
+    const id = Number(btn.dataset.id);
+    const act = btn.dataset.arsAction;
+    const item = items.find((x) => x.id === id);
+    if (!item) return;
+    btn.addEventListener('click', async () => {
+      if (act === 'preview') {
+        openArchivePreviewModal(item);
+      } else if (act === 'edit') {
+        openArchiveFormModal(item, container);
+      } else if (act === 'delete') {
+        if (!confirm(`Hapus arsip "${item.title}"?`)) return;
+        try {
+          await api(`/api/archives/${id}`, { method: 'DELETE' });
+          showToast('Berkas arsip dihapus.', 'success');
+          renderArchives(container);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    });
+  });
+}
+
+function openArchivePreviewModal(item) {
+  const mime = String(item.file_mime || '').toLowerCase();
+  const isPdf = mime === 'application/pdf';
+  const isImg = mime.startsWith('image/');
+  openModal(`Arsip — ${item.archive_no}`, `
+    <div class="detail-grid" style="margin-bottom:14px;">
+      <div class="detail-item"><label>Judul Berkas</label><div><strong>${escapeHtml(item.title)}</strong></div></div>
+      <div class="detail-item"><label>Kategori</label><div>${escapeHtml(item.category)}</div></div>
+      <div class="detail-item"><label>Nomor SK / Aturan</label><div>${escapeHtml(item.doc_number || '-')}</div></div>
+      <div class="detail-item"><label>Tanggal Dokumen</label><div>${item.doc_date ? escapeHtml(formatDateId(item.doc_date)) : '-'}</div></div>
+      <div class="detail-item"><label>Penerbit / Instansi</label><div>${escapeHtml(item.issuer || '-')}</div></div>
+      <div class="detail-item"><label>Cakupan &amp; Pengunggah</label><div>${item.scope === 'semua_unit' ? 'Seluruh DPD &amp; DPC' : `Khusus ${escapeHtml(item.unit_label || item.unit_code)}`} • ${escapeHtml(item.uploaded_by_name || '-')}</div></div>
+    </div>
+    ${item.description ? `<div class="form-group"><label>Keterangan / Ringkasan</label><div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;white-space:pre-wrap;">${escapeHtml(item.description)}</div></div>` : ''}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <span class="muted-text">File: <strong>${escapeHtml(item.file_name)}</strong> (${escapeHtml(formatFileSizeKb(item.file_size))})</span>
+      <a href="/api/files/${item.file_id}" target="_blank" class="btn btn-primary btn-sm">Buka / Unduh File Asli</a>
+    </div>
+    ${isPdf ? `<iframe src="/api/files/${item.file_id}" style="width:100%;height:520px;border:1px solid #cbd5e1;border-radius:8px;"></iframe>` : ''}
+    ${isImg ? `<div style="text-align:center;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #cbd5e1;"><img src="/api/files/${item.file_id}" alt="${escapeHtml(item.title)}" style="max-width:100%;max-height:520px;object-fit:contain;" /></div>` : ''}
+    ${!isPdf && !isImg ? '<div class="alert alert-info">Pratinjau langsung mendukung PDF &amp; gambar. Untuk berkas Word/dokumen lainnya, silakan klik tombol <strong>Buka / Unduh File Asli</strong> di atas.</div>' : ''}
+  `, { wide: true });
+}
+
+function openArchiveFormModal(item = null, container) {
+  const isEdit = Boolean(item);
+  const today = new Date().toISOString().slice(0, 10);
+
+  openModal(isEdit ? `Edit Arsip (${item.archive_no})` : 'Simpan Berkas Penting ke Arsip', `
+    <form id="archive-form">
+      <div class="form-group">
+        <label>Judul Berkas / Peraturan / SK *</label>
+        <input name="title" required value="${escapeHtml(item?.title || '')}" placeholder="Mis. SK Kepengurusan DPD UID RKR / UU Cipta Kerja Ketenagakerjaan / Perdir Disiplin Pegawai PLN" />
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Kategori Berkas *</label>
+          <select name="category" required>
+            ${ARCHIVE_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${item?.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cakupan Akses Berkas</label>
+          <select name="scope">
+            <option value="semua_unit" ${(item?.scope || 'semua_unit') === 'semua_unit' ? 'selected' : ''}>Seluruh Unit (DPD &amp; Semua DPC bisa akses)</option>
+            <option value="unit_sendiri" ${item?.scope === 'unit_sendiri' ? 'selected' : ''}>Khusus Unit Saya (${escapeHtml(state.user?.unit_code || '')})</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label>Nomor SK / Peraturan</label>
+          <input name="doc_number" value="${escapeHtml(item?.doc_number || '')}" placeholder="Mis. 012/KEP-DPP/SP-PLN/2026" />
+        </div>
+        <div class="form-group">
+          <label>Tanggal Dokumen</label>
+          <input name="doc_date" type="date" value="${escapeHtml(item?.doc_date || today)}" />
+        </div>
+        <div class="form-group">
+          <label>Penerbit / Instansi</label>
+          <input name="issuer" value="${escapeHtml(item?.issuer || '')}" placeholder="Mis. DPP SP PLN / Direksi PLN / Kemenaker" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Keterangan / Catatan Penting</label>
+        <textarea name="description" rows="2" placeholder="Ringkasan singkat isi atau pasal penting...">${escapeHtml(item?.description || '')}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>${isEdit ? 'Ganti File Berkas (Opsional, PDF/Gambar/DOC/DOCX maks. 10 MB)' : 'Upload File Berkas * (PDF, Gambar, DOC/DOCX maks. 10 MB)'}</label>
+        <input name="file" type="file" ${isEdit ? '' : 'required'} accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" />
+        ${item?.file_name ? `<small class="muted-text">File saat ini: ${escapeHtml(item.file_name)} (biarkan kosong jika tidak diganti)</small>` : ''}
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="modal-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? 'Simpan Perubahan' : 'Simpan ke Arsip'}</button>
+      </div>
+    </form>
+  `);
+
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('archive-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    if (!formData.get('file') || formData.get('file').size === 0) {
+      formData.delete('file');
+    }
+    try {
+      await api(isEdit ? `/api/archives/${item.id}` : '/api/archives', {
+        method: isEdit ? 'PUT' : 'POST',
+        body: formData,
+        isMultipart: true,
+      });
+      closeModal();
+      showToast(isEdit ? 'Berkas arsip diperbarui.' : 'Berkas penting berhasil disimpan ke arsip.', 'success');
+      renderArchives(container);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+}
+
 /* ==================== PENGATURAN ORGANISASI, KOP & TTD/CAP DIGITAL ==================== */
 async function renderSettings(container) {
   const { org } = await api('/api/settings');
@@ -3626,8 +3891,8 @@ async function renderSettings(container) {
           <div style="padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;display:flex;justify-content:center;">
             <div class="sig-box">
               <div class="sig-title">${escapeHtml(org.ketua_title || 'KETUA')}</div>
-              <div class="sig-visual-area">
-                <div class="sig-qr-wrap">${renderQrSvg(`${window.location.origin}/verify?token=SPPLN-VER-2026-0001`, 86)}</div>
+              <div class="sig-visual-area is-digital">
+                <div class="sig-qr-wrap">${renderQrSvg(`${window.location.origin}/verify?token=SPPLN-VER-2026-0001`, 64)}</div>
               </div>
               <div class="sig-name">${escapeHtml(org.ketua_name || '')}</div>
             </div>
@@ -4097,11 +4362,6 @@ function initEvents() {
     showLoginScreen();
     showToast('Anda telah keluar dari sistem.');
   });
-
-  // Quick actions
-  document.getElementById('quick-add-incoming').addEventListener('click', () => openIncomingFormModal());
-  document.getElementById('quick-add-notulen').addEventListener('click', () => openNotulenEditor());
-  document.getElementById('quick-add-outgoing').addEventListener('click', () => openOutgoingEditor());
 
   // Mobile menu toggle
   document.getElementById('btn-mobile-menu').addEventListener('click', () => {

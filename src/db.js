@@ -216,11 +216,29 @@ function initDatabase(config) {
       sort_order INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS arsip_dokumen (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      archive_no TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      doc_number TEXT DEFAULT '',
+      doc_date TEXT DEFAULT '',
+      issuer TEXT DEFAULT '',
+      scope TEXT NOT NULL DEFAULT 'semua_unit' CHECK(scope IN ('semua_unit','unit_sendiri')),
+      unit_code TEXT NOT NULL DEFAULT 'DPD-RKR',
+      description TEXT DEFAULT '',
+      file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+      uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_surat_masuk_received ON surat_masuk(received_date DESC);
     CREATE INDEX IF NOT EXISTS idx_surat_keluar_date ON surat_keluar(letter_date DESC);
     CREATE INDEX IF NOT EXISTS idx_disposisi_incoming ON disposisi(incoming_id);
     CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_notulen_date ON notulen_rapat(meeting_date DESC);
+    CREATE INDEX IF NOT EXISTS idx_arsip_cat_date ON arsip_dokumen(doc_date DESC, id DESC);
   `);
 
   runMigrations(db);
@@ -320,6 +338,8 @@ const UNIT_ACCOUNTS = [
   { username: 'superadmin', pass: 'SuperAdminSpPln2026!', full_name: 'Super Administrator AMS SP PLN', jabatan: 'Super Admin Organisasi', bidang: 'Kesekretariatan', role: 'super_admin', unit_code: 'DPD-RKR' },
 
   { username: 'ketua_dpd', pass: 'KetuaSpPln2026!', full_name: 'Ketua DPD SP PLN UID RKR', jabatan: 'KETUA DPD UID RKR', bidang: 'Pimpinan Daerah', role: 'pimpinan', unit_code: 'DPD-RKR' },
+  { username: 'sekretaris_dpd', pass: 'SekretarisSpPln2026!', full_name: 'Sekretaris DPD SP PLN UID RKR', jabatan: 'SEKRETARIS DPD UID RKR', bidang: 'Kesekretariatan', role: 'pengurus', unit_code: 'DPD-RKR' },
+  { username: 'wakil_sekretaris_dpd', pass: 'SekretarisSpPln2026!', full_name: 'Wakil Sekretaris DPD SP PLN UID RKR', jabatan: 'WAKIL SEKRETARIS DPD UID RKR', bidang: 'Kesekretariatan', role: 'pengurus', unit_code: 'DPD-RKR' },
   { username: 'sekretariat_dpd', pass: 'SekretariatSpPln2026!', full_name: 'Sekretariat DPD SP PLN UID RKR', jabatan: 'Sekretariat DPD UID RKR', bidang: 'Kesekretariatan', role: 'pengurus', unit_code: 'DPD-RKR' },
 
   { username: 'sekretariat_pku', pass: 'SekretariatSpPln2026!', full_name: 'Sekretariat DPC SP PLN UP3 Pekanbaru', jabatan: 'Sekretariat DPC UP3 PEKANBARU', bidang: 'Kesekretariatan', role: 'pengurus', unit_code: 'DPC-UP3PKU' },

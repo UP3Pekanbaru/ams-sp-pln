@@ -63,6 +63,12 @@ const {
   handleDeleteNotulenPhoto,
   handleDeleteNotulen,
 } = require('./src/routes/notulen');
+const {
+  handleListArchives,
+  handleCreateArchive,
+  handleUpdateArchive,
+  handleDeleteArchive,
+} = require('./src/routes/archives');
 
 const MIME_MAP = {
   '.html': 'text/html; charset=utf-8',
@@ -321,6 +327,20 @@ function createApp(overrides = {}) {
         if (method === 'GET') return handleGetNotulen(req, res, ctx, id);
         if (method === 'PUT') return await handleUpdateNotulen(req, res, ctx, id);
         if (method === 'DELETE') return handleDeleteNotulen(req, res, ctx, id);
+      }
+
+      // Arsip Berkas Penting
+      if (pathname === '/api/archives' && method === 'GET') {
+        return handleListArchives(req, res, ctx, query);
+      }
+      if (pathname === '/api/archives' && method === 'POST') {
+        return await handleCreateArchive(req, res, ctx);
+      }
+      const archiveMatch = pathname.match(/^\/api\/archives\/(\d+)$/);
+      if (archiveMatch) {
+        const id = Number(archiveMatch[1]);
+        if (method === 'PUT') return await handleUpdateArchive(req, res, ctx, id);
+        if (method === 'DELETE') return handleDeleteArchive(req, res, ctx, id);
       }
 
       // Templates

@@ -4,6 +4,16 @@ const { getNextIncomingAgendaNo } = require('./letterNumber');
 
 const APPROVED_STATUSES = new Set(['Disetujui', 'Terkirim', 'Diarsipkan']);
 
+function canReceiveIncomingDirectly(user) {
+  if (!user) return false;
+  if (user.role === 'super_admin' || user.role === 'pimpinan' || user.role === 'admin') {
+    return true;
+  }
+  const uname = String(user.username || '').toLowerCase();
+  const jabatan = String(user.jabatan || '').toLowerCase();
+  return uname.startsWith('sekretariat_') || /\bsekretariat\b/.test(jabatan);
+}
+
 function getOrgForUnit(db, unitCode) {
   const baseOrg = db.prepare('SELECT * FROM org_settings WHERE id = 1').get() || {};
   const targetCode = String(unitCode || baseOrg.unit_code || 'DPC-UP3PKU').trim().toUpperCase();
@@ -172,6 +182,7 @@ function syncOutgoingToInternalRecipients(db, outgoingId) {
 
 module.exports = {
   APPROVED_STATUSES,
+  canReceiveIncomingDirectly,
   getOrgForUnit,
   listOrgUnitsWithKetua,
   parseRecipientUnits,
